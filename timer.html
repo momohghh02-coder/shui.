@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تركيزي - Flip Clock</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Cairo & JetBrains Mono for crisp digits -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-main: #0e0e10;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #1c1c21 0%, #0e0e10 65%, #070708 100%);
+      --card-bg: rgba(24, 24, 28, 0.78);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --flip-bg-top: #232327;
+      --flip-bg-bottom: #1b1b1f;
+      --flip-text: #f4f4f5;
+      --flip-line: rgba(0, 0, 0, 0.75);
+      --flip-shadow: 0 22px 45px rgba(0, 0, 0, 0.65);
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --accent-text: #09090b;
+      --accent-soft: rgba(250, 204, 21, 0.14);
+      --muted: #a1a1aa;
+    }
+
+    /* 5 Selectable Flip Clock Themes */
+    body[data-theme="classic"] {
+      --bg-main: #0e0e10;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #1f1f23 0%, #0e0e10 60%, #050506 100%);
+      --flip-bg-top: #232326;
+      --flip-bg-bottom: #1a1a1d;
+      --flip-text: #f4f4f5;
+      --accent: #e4e4e7;
+      --accent-hover: #ffffff;
+      --accent-text: #09090b;
+      --accent-soft: rgba(228, 228, 231, 0.14);
+    }
+
+    body[data-theme="oled"] {
+      --bg-main: #000000;
+      --bg-gradient: #000000;
+      --card-bg: rgba(10, 10, 12, 0.9);
+      --card-border: rgba(255, 255, 255, 0.09);
+      --flip-bg-top: #111113;
+      --flip-bg-bottom: #0b0b0c;
+      --flip-text: #ffffff;
+      --accent: #ffffff;
+      --accent-hover: #e5e5e5;
+      --accent-text: #000000;
+      --accent-soft: rgba(255, 255, 255, 0.12);
+    }
+
+    body[data-theme="amber"] {
+      --bg-main: #0c0c0a;
+      --bg-gradient: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.14) 0%, #0f0f0c 50%, #060605 100%);
+      --flip-bg-top: #1e1d18;
+      --flip-bg-bottom: #151411;
+      --flip-text: #facc15;
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --accent-text: #0a0a0a;
+      --accent-soft: rgba(250, 204, 21, 0.16);
+    }
+
+    body[data-theme="ocean"] {
+      --bg-main: #06101c;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #0c2c4d 0%, #071426 55%, #020810 100%);
+      --card-bg: rgba(8, 22, 38, 0.78);
+      --card-border: rgba(56, 189, 248, 0.16);
+      --flip-bg-top: #10253f;
+      --flip-bg-bottom: #0a192c;
+      --flip-text: #e0f2fe;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-text: #082f49;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+    }
+
+    body[data-theme="forest"] {
+      --bg-main: #05140f;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #0a3a2b 0%, #051b14 55%, #020d0a 100%);
+      --card-bg: rgba(6, 28, 21, 0.78);
+      --card-border: rgba(52, 211, 153, 0.16);
+      --flip-bg-top: #0f2f24;
+      --flip-bg-bottom: #092018;
+      --flip-text: #d1fae5;
+      --accent: #34d399;
+      --accent-hover: #10b981;
+      --accent-text: #022c22;
+      --accent-soft: rgba(52, 211, 153, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient);
+      background-color: var(--bg-main);
+      background-attachment: fixed;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.45s ease;
+    }
+
+    body.no-bg-glow {
+      background: var(--bg-main) !important;
+    }
+
+    .glass {
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .accent-bg:hover {
+      background-color: var(--accent-hover);
+    }
+    .accent-text {
+      color: var(--accent);
+    }
+    .accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    /* =====================================================================
+       Authentic 3D Split-Flap Flip Clock CSS
+       ===================================================================== */
+    .flip-clock-container {
+      direction: ltr; /* Always HH : MM : SS left-to-right */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2vw, 22px);
+      user-select: none;
+    }
+
+    .flip-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .flip-unit {
+      position: relative;
+      width: clamp(110px, 22vw, 215px);
+      height: clamp(128px, 25vw, 240px);
+      border-radius: clamp(14px, 2.2vw, 24px);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(62px, 13.5vw, 132px);
+      font-weight: 800;
+      line-height: clamp(128px, 25vw, 240px);
+      text-align: center;
+      color: var(--flip-text);
+      box-shadow: var(--flip-shadow);
+      perspective: 1000px;
+      background-color: var(--flip-bg-bottom);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Center split seam */
+    .flip-unit::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 3px;
+      transform: translateY(-50%);
+      background: var(--flip-line);
+      z-index: 15;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Subtle side hinge notches */
+    .flip-unit::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 16;
+    }
+
+    .flip-card-half {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 50%;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .flip-top {
+      top: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.08) 100%), var(--flip-bg-top);
+      border-radius: clamp(14px, 2.2vw, 24px) clamp(14px, 2.2vw, 24px) 0 0;
+      transform-origin: 50% 100%;
+    }
+
+    .flip-bottom {
+      bottom: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(255,255,255,0.02) 100%), var(--flip-bg-bottom);
+      border-radius: 0 0 clamp(14px, 2.2vw, 24px) clamp(14px, 2.2vw, 24px);
+      transform-origin: 50% 0%;
+    }
+
+    .flip-digit {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 200%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flip-top .flip-digit {
+      top: 0;
+    }
+
+    .flip-bottom .flip-digit {
+      bottom: 0;
+    }
+
+    /* Animated Leaves */
+    .flip-leaf-top {
+      z-index: 10;
+      transform: rotateX(0deg);
+    }
+
+    .flip-leaf-bottom {
+      z-index: 9;
+      transform: rotateX(90deg);
+    }
+
+    .flip-unit.flipping .flip-leaf-top {
+      animation: flipTopDown 0.28s ease-in forwards;
+    }
+
+    .flip-unit.flipping .flip-leaf-bottom {
+      animation: flipBottomDown 0.28s ease-out 0.28s forwards;
+    }
+
+    @keyframes flipTopDown {
+      0% { transform: rotateX(0deg); filter: brightness(1); }
+      100% { transform: rotateX(-90deg); filter: brightness(0.45); }
+    }
+
+    @keyframes flipBottomDown {
+      0% { transform: rotateX(90deg); filter: brightness(0.5); }
+      100% { transform: rotateX(0deg); filter: brightness(1); }
+    }
+
+    .flip-colon {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(44px, 8vw, 84px);
+      font-weight: 800;
+      color: var(--accent);
+      opacity: 0.7;
+      margin-bottom: 24px;
+      animation: colonPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes colonPulse {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 0.28; }
+    }
+
+    .flip-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* Zen Mode */
+    body.zen-mode .zen-hide {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(-10px);
+    }
+
+    .zen-hide {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    body.zen-mode #zenExitBtn {
+      display: flex !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* Toast */
+    #toast {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+
+    /* Toggle Switch */
+    .switch-track {
+      background: rgba(255,255,255,0.14);
+      transition: background 0.25s ease;
+    }
+    input:checked + .switch-track {
+      background: var(--accent);
+    }
+    .switch-thumb {
+      transition: transform 0.25s ease;
+    }
+    input:checked + .switch-track .switch-thumb {
+      transform: translateX(-20px);
+    }
+  </style>
+</head>
+<body data-theme="amber" class="antialiased flex flex-col justify-between selection:bg-yellow-400 selection:text-black">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 -translate-y-4">
+    <div class="glass px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-white/20">
+      <span id="toastIcon" class="text-xl">🔔</span>
+      <span id="toastText" class="font-bold text-sm sm:text-base text-white">تم الحفظ</span>
+    </div>
+  </div>
+
+  <!-- Zen Exit Floating Button -->
+  <button id="zenExitBtn" onclick="toggleZenMode()"
+    class="hidden fixed top-5 left-5 z-[60] glass px-4 py-2 rounded-2xl text-xs font-bold text-white/80 hover:text-white items-center gap-2 cursor-pointer transition shadow-xl">
+    <span>✕</span>
+    <span>خروج من وضع التركيز (Z)</span>
+  </button>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass max-w-sm w-full rounded-3xl p-6 shadow-2xl text-center space-y-5 border border-white/15">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center text-2xl">⚠️</div>
+      <div>
+        <h3 id="confirmTitle" class="text-lg font-extrabold text-white">تأكيد</h3>
+        <p id="confirmMessage" class="text-sm text-slate-300 mt-1">هل أنت متأكد؟</p>
+      </div>
+      <div class="flex items-center justify-center gap-3">
+        <button id="confirmYesBtn" class="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-sm transition cursor-pointer">
+          نعم، تأكيد
+        </button>
+        <button id="confirmNoBtn" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition cursor-pointer">
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOP NAVIGATION BAR
+       ===================================================================== -->
+  <header class="zen-hide w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-2 flex flex-wrap items-center justify-between gap-3">
+    <!-- Brand -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl accent-bg flex items-center justify-center font-black text-lg shadow-lg">
+        ◫
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
+          تركيزي
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-white/10 text-slate-300 border border-white/10">Flip Clock</span>
+        </h1>
+        <p class="text-[11px] text-slate-400" id="headerDate"></p>
+      </div>
+    </div>
+
+    <!-- Main Mode Switcher (Pomodoro / Stopwatch / Clock) -->
+    <nav class="glass p-1 rounded-2xl flex items-center gap-1 shadow-lg">
+      <button onclick="setMainMode('pomodoro')" id="nav-pomodoro"
+        class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer accent-bg">
+        مؤقت التركيز
+      </button>
+      <button onclick="setMainMode('stopwatch')" id="nav-stopwatch"
+        class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:text-white">
+        ساعة إيقاف
+      </button>
+      <button onclick="setMainMode('clock')" id="nav-clock"
+        class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:text-white">
+        ساعة مكتب
+      </button>
+    </nav>
+
+    <!-- Action Icons -->
+    <div class="flex items-center gap-2">
+      <button onclick="openDrawer('stats')" title="الإحصائيات وسجل الجلسات"
+        class="glass px-3 py-2 rounded-xl hover:bg-white/10 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+        <span>📊</span>
+        <span class="hidden sm:inline">الإحصائيات</span>
+      </button>
+      <button onclick="openDrawer('settings')" title="الإعدادات والثيمات والأصوات"
+        class="glass px-3 py-2 rounded-xl hover:bg-white/10 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+        <span>⚙️</span>
+        <span class="hidden sm:inline">الإعدادات</span>
+      </button>
+      <button onclick="toggleZenMode()" title="وضع التركيز بدون تشتيت (Z)"
+        class="glass p-2 rounded-xl hover:bg-white/10 text-sm transition cursor-pointer">
+        🧘
+      </button>
+      <button onclick="toggleFullscreen()" title="ملء الشاشة (F)"
+        class="glass p-2 rounded-xl hover:bg-white/10 text-sm transition cursor-pointer">
+        ⛶
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CENTER STAGE: FLIP CLOCK & CONTROLS
+       ===================================================================== -->
+  <main class="flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-8 max-w-6xl mx-auto w-full gap-6 sm:gap-8">
+
+    <!-- Sub-mode Pills (Only for Pomodoro) + Active Subject -->
+    <div class="zen-hide flex flex-wrap items-center justify-center gap-3 w-full">
+      <div id="pomodoroSubTabs" class="glass p-1 rounded-2xl flex items-center gap-1">
+        <button onclick="setPomodoroPhase('focus')" id="phase-focus"
+          class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer accent-bg">
+          تركيز
+        </button>
+        <button onclick="setPomodoroPhase('short')" id="phase-short"
+          class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:text-white">
+          راحة قصيرة
+        </button>
+        <button onclick="setPomodoroPhase('long')" id="phase-long"
+          class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:text-white">
+          راحة طويلة
+        </button>
+      </div>
+
+      <!-- Subject Quick Picker Button -->
+      <button id="subjectQuickBtn" onclick="openDrawer('subjects')"
+        class="glass px-4 py-2 rounded-2xl flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-white/10 transition cursor-pointer">
+        <span id="activeSubjectDot" class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
+        <span class="text-slate-400">المادة:</span>
+        <span id="activeSubjectName" class="text-white">رياضيات</span>
+        <span class="text-slate-400 text-xs">▾</span>
+      </button>
+    </div>
+
+    <!-- THE FLIP CLOCK -->
+    <div class="flex flex-col items-center gap-5 w-full">
+      <div class="flip-clock-container" aria-live="polite">
+        <!-- Hours (Shown in Clock mode or when Stopwatch/Timer >= 1 hour) -->
+        <div id="hoursGroup" class="flip-group hidden">
+          <div id="flipHours" class="flip-unit">
+            <div class="flip-card-half flip-top flip-static-top"><div class="flip-digit">00</div></div>
+            <div class="flip-card-half flip-bottom flip-static-bottom"><div class="flip-digit">00</div></div>
+            <div class="flip-card-half flip-top flip-leaf-top"><div class="flip-digit">00</div></div>
+            <div class="flip-card-half flip-bottom flip-leaf-bottom"><div class="flip-digit">00</div></div>
+          </div>
+          <span class="flip-label">ساعات</span>
+        </div>
+
+        <div id="hoursColon" class="flip-colon hidden">:</div>
+
+        <!-- Minutes -->
+        <div class="flip-group">
+          <div id="flipMinutes" class="flip-unit">
+            <div class="flip-card-half flip-top flip-static-top"><div class="flip-digit">25</div></div>
+            <div class="flip-card-half flip-bottom flip-static-bottom"><div class="flip-digit">25</div></div>
+            <div class="flip-card-half flip-top flip-leaf-top"><div class="flip-digit">25</div></div>
+            <div class="flip-card-half flip-bottom flip-leaf-bottom"><div class="flip-digit">25</div></div>
+          </div>
+          <span class="flip-label">دقائق</span>
+        </div>
+
+        <div class="flip-colon">:</div>
+
+        <!-- Seconds -->
+        <div class="flip-group">
+          <div id="flipSeconds" class="flip-unit">
+            <div class="flip-card-half flip-top flip-static-top"><div class="flip-digit">00</div></div>
+            <div class="flip-card-half flip-bottom flip-static-bottom"><div class="flip-digit">00</div></div>
+            <div class="flip-card-half flip-top flip-leaf-top"><div class="flip-digit">00</div></div>
+            <div class="flip-card-half flip-bottom flip-leaf-bottom"><div class="flip-digit">00</div></div>
+          </div>
+          <span class="flip-label">ثواني</span>
+        </div>
+      </div>
+
+      <!-- Session Status & Goal Progress Dots -->
+      <div class="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm">
+        <div id="statusBadge" class="glass px-4 py-1.5 rounded-full font-bold text-slate-200 flex items-center gap-2">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="statusText">جاهز للبدء</span>
+        </div>
+
+        <div id="goalDotsWrapper" class="zen-hide glass px-4 py-1.5 rounded-full flex items-center gap-2.5">
+          <span class="text-slate-400 font-semibold">هدف اليوم:</span>
+          <div id="goalDots" class="flex items-center gap-1.5">
+            <!-- Dots injected by JS -->
+          </div>
+          <span id="goalCountText" class="font-extrabold accent-text tabular-nums">0/8</span>
+        </div>
+
+        <div id="todayMiniStat" class="zen-hide glass px-4 py-1.5 rounded-full font-bold text-slate-200 flex items-center gap-1.5">
+          <span class="text-slate-400 font-semibold">اليوم:</span>
+          <span id="miniTotalTime" class="accent-text tabular-nums">0 س 0 د</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Control Buttons -->
+    <div id="controlsBar" class="zen-hide flex flex-wrap items-center justify-center gap-3 mt-1">
+      <button id="primaryActionBtn" onclick="toggleStartPause()"
+        class="px-8 sm:px-10 py-3.5 rounded-2xl accent-bg font-black text-base sm:text-lg shadow-xl transition active:scale-95 cursor-pointer flex items-center gap-2.5 min-w-[160px] justify-center">
+        <span id="primaryIcon">▶</span>
+        <span id="primaryText">ابدأ</span>
+      </button>
+
+      <!-- Stopwatch Save Button (Visible only in stopwatch mode when time > 0) -->
+      <button id="saveStopwatchBtn" onclick="finishAndSaveStopwatch()"
+        class="hidden px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-black font-black text-sm sm:text-base shadow-xl transition active:scale-95 cursor-pointer items-center gap-2">
+        <span>✓</span>
+        <span>إنهاء وحفظ الجلسة</span>
+      </button>
+
+      <button id="skipBtn" onclick="skipPhase()" title="تخطي للمرحلة التالية"
+        class="glass px-5 py-3.5 rounded-2xl hover:bg-white/10 font-bold text-sm sm:text-base transition active:scale-95 cursor-pointer flex items-center gap-2">
+        <span>⏭</span>
+        <span class="hidden sm:inline">تخطي</span>
+      </button>
+
+      <button onclick="resetCurrentMode()" title="إعادة ضبط (R)"
+        class="glass px-5 py-3.5 rounded-2xl hover:bg-white/10 font-bold text-sm sm:text-base transition active:scale-95 cursor-pointer flex items-center gap-2">
+        <span>↺</span>
+        <span class="hidden sm:inline">إعادة</span>
+      </button>
+    </div>
+
+    <!-- Quick Ambient Sound Pill & Streak -->
+    <div class="zen-hide flex flex-wrap items-center justify-center gap-3 pt-1">
+      <div class="glass px-3 py-1.5 rounded-2xl flex items-center gap-2 text-xs">
+        <span class="text-slate-400 font-semibold">الصوت:</span>
+        <button onclick="setAmbient('off')" id="quick-amb-off" class="px-2.5 py-1 rounded-xl font-bold transition cursor-pointer accent-soft">صامت</button>
+        <button onclick="setAmbient('rain')" id="quick-amb-rain" class="px-2.5 py-1 rounded-xl font-bold transition cursor-pointer text-slate-300 hover:bg-white/10">🌧 مطر</button>
+        <button onclick="setAmbient('brown')" id="quick-amb-brown" class="px-2.5 py-1 rounded-xl font-bold transition cursor-pointer text-slate-300 hover:bg-white/10">🌊 تركيز</button>
+      </div>
+
+      <div class="glass px-3.5 py-1.5 rounded-2xl text-xs font-bold flex items-center gap-1.5">
+        <span>🔥</span>
+        <span class="text-slate-400">سلسلة الاستمرار:</span>
+        <span id="streakBadge" class="accent-text tabular-nums">0 أيام</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Shortcuts Hint -->
+  <footer class="zen-hide text-center text-[11px] text-slate-500 pb-4 px-4">
+    اختصارات: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">Space</kbd> تشغيل/إيقاف •
+    <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">R</kbd> إعادة •
+    <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">Z</kbd> وضع التركيز •
+    <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">F</kbd> ملء الشاشة
+  </footer>
+
+  <!-- =====================================================================
+       SIDE DRAWER MODAL (Stats / Settings / Subjects)
+       ===================================================================== -->
+  <div id="drawerBackdrop" onclick="closeDrawer()" class="fixed inset-0 z-[70] bg-black/65 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300"></div>
+
+  <aside id="drawerPanel" class="fixed top-0 left-0 bottom-0 z-[75] w-full max-w-md glass border-r border-white/15 shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col">
+    <!-- Drawer Header -->
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <button onclick="switchDrawerTab('stats')" id="dtab-stats" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer accent-bg">📊 الإحصائيات</button>
+        <button onclick="switchDrawerTab('subjects')" id="dtab-subjects" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer text-slate-300 hover:bg-white/10">📚 المواد</button>
+        <button onclick="switchDrawerTab('settings')" id="dtab-settings" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer text-slate-300 hover:bg-white/10">⚙️ الإعدادات</button>
+      </div>
+      <button onclick="closeDrawer()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer">✕</button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+      <!-- TAB 1: STATISTICS -->
+      <div id="tab-stats" class="space-y-6">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-black/30 border border-white/10 rounded-2xl p-3.5 text-center">
+            <div class="text-[11px] text-slate-400 font-semibold">وقت اليوم</div>
+            <div id="statTodayTime" class="text-base sm:text-lg font-black accent-text mt-1 tabular-nums">0س 0د</div>
+          </div>
+          <div class="bg-black/30 border border-white/10 rounded-2xl p-3.5 text-center">
+            <div class="text-[11px] text-slate-400 font-semibold">جلسات اليوم</div>
+            <div id="statTodaySessions" class="text-base sm:text-lg font-black text-white mt-1 tabular-nums">0</div>
+          </div>
+          <div class="bg-black/30 border border-white/10 rounded-2xl p-3.5 text-center">
+            <div class="text-[11px] text-slate-400 font-semibold">الاستمرار</div>
+            <div id="statStreak" class="text-base sm:text-lg font-black text-amber-400 mt-1 tabular-nums">0 يوم</div>
+          </div>
+        </div>
+
+        <!-- Weekly Bar Chart -->
+        <div class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">ملخص آخر 7 أيام</h3>
+            <span id="weeklyTotalLabel" class="text-xs font-bold accent-text tabular-nums">0 دقيقة</span>
+          </div>
+          <div id="weeklyChart" class="h-32 flex items-end justify-between gap-2 pt-4">
+            <!-- Bars injected by JS -->
+          </div>
+        </div>
+
+        <!-- Subject Breakdown -->
+        <div class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-extrabold">توزيع الوقت حسب المادة (اليوم)</h3>
+          <div id="subjectBreakdown" class="space-y-3">
+            <p class="text-xs text-slate-400 text-center py-3">لا توجد بيانات لليوم بعد.</p>
+          </div>
+        </div>
+
+        <!-- Session History Log -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">سجل الجلسات المكتملة</h3>
+            <div class="flex items-center gap-2">
+              <button onclick="exportData()" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-bold cursor-pointer">
+                تصدير JSON
+              </button>
+              <button onclick="confirmClearAllData()" class="text-[11px] px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 font-bold cursor-pointer">
+                مسح الكل
+              </button>
+            </div>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-64 overflow-y-auto pl-1">
+            <!-- History items injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SUBJECTS -->
+      <div id="tab-subjects" class="hidden space-y-5">
+        <div>
+          <h3 class="text-base font-extrabold">إدارة المواد الدراسية</h3>
+          <p class="text-xs text-slate-400 mt-0.5">اختر المادة قبل بدء الجلسة ليتم تسجيل وقتها تلقائياً.</p>
+        </div>
+
+        <form onsubmit="addSubject(event)" class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-3">
+          <input id="newSubjName" type="text" maxlength="25" placeholder="اسم المادة (مثلاً: فيزياء)" required
+            class="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-white/30" />
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2" id="colorPalette">
+              <!-- Colors injected by JS -->
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl accent-bg font-bold text-xs cursor-pointer">+ إضافة</button>
+          </div>
+        </form>
+
+        <div id="subjectsManagerList" class="space-y-2">
+          <!-- Subject list injected by JS -->
+        </div>
+      </div>
+
+      <!-- TAB 3: SETTINGS -->
+      <div id="tab-settings" class="hidden space-y-6">
+        <!-- Timer Durations -->
+        <div class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">أوقات الجلسات (بالدقائق)</h3>
+            <div class="flex gap-1.5">
+              <button onclick="applyPreset(25,5,15,4)" class="text-[11px] px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer font-bold">25/5</button>
+              <button onclick="applyPreset(50,10,20,4)" class="text-[11px] px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer font-bold">50/10</button>
+              <button onclick="applyPreset(60,10,25,3)" class="text-[11px] px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer font-bold">60/10</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="space-y-1">
+              <span class="text-xs text-slate-400">وقت التركيز</span>
+              <input id="cfgFocus" type="number" min="1" max="180" onchange="saveSettings()"
+                class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-center font-extrabold text-white tabular-nums" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-slate-400">راحة قصيرة</span>
+              <input id="cfgShort" type="number" min="1" max="60" onchange="saveSettings()"
+                class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-center font-extrabold text-white tabular-nums" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-slate-400">راحة طويلة</span>
+              <input id="cfgLong" type="number" min="1" max="90" onchange="saveSettings()"
+                class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-center font-extrabold text-white tabular-nums" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-slate-400">هدف الجلسات اليومي</span>
+              <input id="cfgDailyGoal" type="number" min="1" max="20" onchange="saveSettings()"
+                class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-center font-extrabold text-white tabular-nums" />
+            </label>
+          </div>
+          <label class="flex items-center justify-between pt-1">
+            <span class="text-xs text-slate-300">جلسات قبل الراحة الطويلة</span>
+            <input id="cfgLongInterval" type="number" min="2" max="10" onchange="saveSettings()"
+              class="w-20 bg-black/40 border border-white/10 rounded-xl px-2 py-1.5 text-center font-extrabold text-white tabular-nums" />
+          </label>
+        </div>
+
+        <!-- Auto-start & Alerts -->
+        <div class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-3.5">
+          <h3 class="text-sm font-extrabold">التشغيل التلقائي والتنبيهات</h3>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs sm:text-sm text-slate-200">بدء الراحة تلقائياً</span>
+            <input id="cfgAutoBreak" type="checkbox" class="sr-only" onchange="saveSettings()" />
+            <div class="switch-track w-11 h-6 rounded-full relative p-0.5"><div class="switch-thumb w-5 h-5 rounded-full bg-white shadow"></div></div>
+          </label>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs sm:text-sm text-slate-200">بدء جلسة التركيز التالية تلقائياً</span>
+            <input id="cfgAutoFocus" type="checkbox" class="sr-only" onchange="saveSettings()" />
+            <div class="switch-track w-11 h-6 rounded-full relative p-0.5"><div class="switch-thumb w-5 h-5 rounded-full bg-white shadow"></div></div>
+          </label>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs sm:text-sm text-slate-200">تفعيل التنبيه الصوتي</span>
+            <input id="cfgSoundAlert" type="checkbox" class="sr-only" onchange="saveSettings()" />
+            <div class="switch-track w-11 h-6 rounded-full relative p-0.5"><div class="switch-thumb w-5 h-5 rounded-full bg-white shadow"></div></div>
+          </label>
+
+          <button onclick="playChime(true)" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition cursor-pointer">
+            🔔 تجربة صوت التنبيه
+          </button>
+        </div>
+
+        <!-- Ambient Volume -->
+        <div class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">مستوى أصوات التركيز</h3>
+            <span id="volLabel" class="text-xs text-slate-400 tabular-nums">35%</span>
+          </div>
+          <input id="cfgVolume" type="range" min="0" max="1" step="0.05" value="0.35" oninput="setAmbientVolume(this.value)"
+            class="w-full accent-yellow-400 cursor-pointer" />
+        </div>
+
+        <!-- Themes & Background -->
+        <div class="bg-black/25 border border-white/10 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-extrabold">الثيم والمظهر</h3>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="setTheme('classic')" class="theme-option flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold cursor-pointer" data-t="classic">
+              <span>Classic Dark Flip</span><span class="w-5 h-5 rounded-full bg-zinc-400 border border-white/20"></span>
+            </button>
+            <button onclick="setTheme('oled')" class="theme-option flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold cursor-pointer" data-t="oled">
+              <span>OLED Black</span><span class="w-5 h-5 rounded-full bg-black border border-white/40"></span>
+            </button>
+            <button onclick="setTheme('amber')" class="theme-option flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold cursor-pointer" data-t="amber">
+              <span>Warm Amber (رياضي أصفر)</span><span class="w-5 h-5 rounded-full bg-yellow-400"></span>
+            </button>
+            <button onclick="setTheme('ocean')" class="theme-option flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold cursor-pointer" data-t="ocean">
+              <span>Deep Ocean</span><span class="w-5 h-5 rounded-full bg-sky-400"></span>
+            </button>
+            <button onclick="setTheme('forest')" class="theme-option flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold cursor-pointer" data-t="forest">
+              <span>Forest Calm</span><span class="w-5 h-5 rounded-full bg-emerald-400"></span>
+            </button>
+          </div>
+
+          <label class="flex items-center justify-between pt-2 cursor-pointer">
+            <span class="text-xs text-slate-300">توهج الخلفية</span>
+            <input id="cfgBgGlow" type="checkbox" class="sr-only" onchange="saveSettings()" />
+            <div class="switch-track w-11 h-6 rounded-full relative p-0.5"><div class="switch-thumb w-5 h-5 rounded-full bg-white shadow"></div></div>
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. Data Model & Defaults (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'tarkeezi_flip_clock_v2';
+
+    const SUBJECT_COLORS = ['#facc15', '#38bdf8', '#34d399', '#f472b6', '#a78bfa', '#fb923c', '#f87171'];
+
+    const DEFAULT_DATA = {
+      theme: 'amber',
+      bgGlow: true,
+      focusMin: 25,
+      shortMin: 5,
+      longMin: 15,
+      longBreakInterval: 4,
+      dailyGoal: 8,
+      autoStartBreak: false,
+      autoStartFocus: false,
+      soundAlert: true,
+      volume: 0.35,
+      subjects: [
+        { name: 'رياضيات', color: '#facc15' },
+        { name: 'علوم متكاملة', color: '#34d399' },
+        { name: 'عربي', color: '#fb923c' },
+        { name: 'إنجليزي', color: '#38bdf8' },
+        { name: 'برمجة', color: '#a78bfa' }
+      ],
+      activeSubject: 'رياضيات',
+      history: [] // { id, subject, color, minutes, mode, dateKey, timestamp }
+    };
+
+    let state = structuredClone(DEFAULT_DATA);
+    let selectedNewColor = SUBJECT_COLORS[0];
+
+    // Runtime state
+    let mainMode = 'pomodoro'; // 'pomodoro' | 'stopwatch' | 'clock'
+    let phase = 'focus';       // 'focus' | 'short' | 'long'
+    let isRunning = false;
+    let timerInterval = null;
+    let remainingSec = 25 * 60;
+    let stopwatchSec = 0;
+
+    // Flip digit cache to animate only changed units
+    const lastDigits = { flipHours: '00', flipMinutes: '25', flipSeconds: '00' };
+
+    // =========================================================================
+    // 2. Date Helpers & Persistence
+    // =========================================================================
+    function getDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatArabicHeaderDate() {
+      try {
+        return new Intl.DateTimeFormat('ar-EG', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        }).format(new Date());
+      } catch (e) {
+        return getDateKey();
+      }
+    }
+
+    function formatTimeShort(ts) {
+      try {
+        return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state = { ...structuredClone(DEFAULT_DATA), ...parsed };
+        if (!Array.isArray(state.subjects) || state.subjects.length === 0) {
+          state.subjects = structuredClone(DEFAULT_DATA.subjects);
+        }
+        if (!state.subjects.some(s => s.name === state.activeSubject)) {
+          state.activeSubject = state.subjects[0].name;
+        }
+        if (!Array.isArray(state.history)) state.history = [];
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }
+
+    function getActiveSubjectObj() {
+      return state.subjects.find(s => s.name === state.activeSubject) || { name: state.activeSubject, color: '#facc15' };
+    }
+
+    function computeStreak() {
+      const daysWithStudy = new Set(state.history.filter(h => h.minutes > 0).map(h => h.dateKey));
+      if (daysWithStudy.size === 0) return 0;
+
+      let streak = 0;
+      const cursor = new Date();
+      // If today has no sessions yet, start checking from yesterday
+      if (!daysWithStudy.has(getDateKey(cursor))) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (daysWithStudy.has(getDateKey(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    // =========================================================================
+    // 3. Toast & Confirmation Modal (No alert/confirm)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      el.classList.remove('opacity-0', '-translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-4');
+      }, 3000);
+    }
+
+    let onConfirmAction = null;
+    function askConfirm(title, message, callback) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      onConfirmAction = callback;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeConfirm() {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      onConfirmAction = null;
+    }
+    document.getElementById('confirmYesBtn').onclick = () => {
+      if (typeof onConfirmAction === 'function') onConfirmAction();
+      closeConfirm();
+    };
+    document.getElementById('confirmNoBtn').onclick = closeConfirm;
+
+    // =========================================================================
+    // 4. 3D Split-Flap Flip Animation Engine
+    // =========================================================================
+    function updateFlipUnit(unitId, newValueStr) {
+      if (lastDigits[unitId] === newValueStr) return;
+
+      const unit = document.getElementById(unitId);
+      if (!unit) return;
+
+      const oldVal = lastDigits[unitId];
+      lastDigits[unitId] = newValueStr;
+
+      const staticTop = unit.querySelector('.flip-static-top .flip-digit');
+      const staticBottom = unit.querySelector('.flip-static-bottom .flip-digit');
+      const leafTop = unit.querySelector('.flip-leaf-top .flip-digit');
+      const leafBottom = unit.querySelector('.flip-leaf-bottom .flip-digit');
+
+      // Setup values before animation
+      staticTop.textContent = newValueStr;
+      staticBottom.textContent = oldVal;
+      leafTop.textContent = oldVal;
+      leafBottom.textContent = newValueStr;
+
+      // Restart CSS animation
+      unit.classList.remove('flipping');
+      void unit.offsetWidth; // trigger reflow
+      unit.classList.add('flipping');
+
+      setTimeout(() => {
+        staticBottom.textContent = newValueStr;
+        leafTop.textContent = newValueStr;
+        unit.classList.remove('flipping');
+      }, 570);
+    }
+
+    function setDisplayTime(hours, minutes, seconds, showHours = false) {
+      const hh = String(hours).padStart(2, '0');
+      const mm = String(minutes).padStart(2, '0');
+      const ss = String(seconds).padStart(2, '0');
+
+      const hoursGroup = document.getElementById('hoursGroup');
+      const hoursColon = document.getElementById('hoursColon');
+      hoursGroup.classList.toggle('hidden', !showHours);
+      hoursColon.classList.toggle('hidden', !showHours);
+
+      if (showHours) updateFlipUnit('flipHours', hh);
+      updateFlipUnit('flipMinutes', mm);
+      updateFlipUnit('flipSeconds', ss);
+
+      if (mainMode === 'clock') {
+        document.title = `${hh}:${mm}:${ss} | تركيزي - Flip Clock`;
+      } else {
+        const label = mainMode === 'stopwatch' ? 'ساعة إيقاف' : (phase === 'focus' ? 'تركيز' : 'راحة');
+        document.title = `${showHours ? hh + ':' : ''}${mm}:${ss} - ${label}`;
+      }
+    }
+
+    function refreshDisplay() {
+      if (mainMode === 'clock') {
+        const now = new Date();
+        setDisplayTime(now.getHours(), now.getMinutes(), now.getSeconds(), true);
+        return;
+      }
+
+      const sec = mainMode === 'stopwatch' ? stopwatchSec : remainingSec;
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const secs = sec % 60;
+      setDisplayTime(hrs, mins, secs, hrs > 0);
+    }
+
+    // =========================================================================
+    // 5. Web Audio API (Chime Alerts & Ambient Rain / Brown Noise)
+    // =========================================================================
+    let audioCtx = null;
+    let ambSource = null;
+    let ambGain = null;
+    let activeAmbient = 'off';
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playChime(force = false) {
+      if (!state.soundAlert && !force) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const notes = [587.33, 739.99, 880.0, 1174.66]; // D-major crisp bell chime
+      notes.forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + i * 0.13);
+        g.gain.setValueAtTime(0.001, now + i * 0.13);
+        g.gain.exponentialRampToValueAtTime(0.24, now + i * 0.13 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.75);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + i * 0.13);
+        osc.stop(now + i * 0.13 + 0.8);
+      });
+    }
+
+    function stopAmbient() {
+      if (ambSource) {
+        try { ambSource.stop(); ambSource.disconnect(); } catch (e) {}
+        ambSource = null;
+      }
+      if (ambGain) {
+        try { ambGain.disconnect(); } catch (e) {}
+        ambGain = null;
+      }
+    }
+
+    function setAmbient(type) {
+      stopAmbient();
+      activeAmbient = type;
+
+      ['off', 'rain', 'brown'].forEach(t => {
+        const btn = document.getElementById(`quick-amb-${t}`);
+        if (!btn) return;
+        if (t === type) {
+          btn.className = 'px-2.5 py-1 rounded-xl font-bold transition cursor-pointer accent-soft';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-xl font-bold transition cursor-pointer text-slate-300 hover:bg-white/10';
+        }
+      });
+
+      if (type === 'off') return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const size = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      if (type === 'brown') {
+        let last = 0;
+        for (let i = 0; i < size; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (last + 0.02 * white) / 1.02;
+          last = data[i];
+          data[i] *= 3.5;
+        }
+      } else {
+        let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+        for (let i = 0; i < size; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99886*b0 + w*0.0555179; b1 = 0.99332*b1 + w*0.0750759;
+          b2 = 0.96900*b2 + w*0.1538520; b3 = 0.86650*b3 + w*0.3104856;
+          b4 = 0.55000*b4 + w*0.5329522; b5 = -0.7616*b5 - w*0.0168980;
+          data[i] = (b0+b1+b2+b3+b4+b5+b6+w*0.5362) * 0.08;
+          b6 = w * 0.115926;
+        }
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = type === 'rain' ? 1100 : 420;
+
+      ambGain = ctx.createGain();
+      ambGain.gain.value = (state.volume || 0.35) * 0.5;
+
+      src.connect(filter);
+      filter.connect(ambGain);
+      ambGain.connect(ctx.destination);
+      src.start(0);
+      ambSource = src;
+    }
+
+    function setAmbientVolume(val) {
+      const v = parseFloat(val);
+      state.volume = v;
+      document.getElementById('volLabel').textContent = `${Math.round(v * 100)}%`;
+      if (ambGain && audioCtx) {
+        ambGain.gain.setTargetAtTime(v * 0.5, audioCtx.currentTime, 0.05);
+      }
+      saveState();
+    }
+
+    // =========================================================================
+    // 6. Core Timer Modes (Pomodoro / Stopwatch / Desk Clock)
+    // =========================================================================
+    function stopLoop() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isRunning = false;
+    }
+
+    function setMainMode(mode) {
+      stopLoop();
+      mainMode = mode;
+
+      ['pomodoro', 'stopwatch', 'clock'].forEach(m => {
+        const btn = document.getElementById(`nav-${m}`);
+        btn.className = m === mode
+          ? 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer accent-bg'
+          : 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:text-white';
+      });
+
+      document.getElementById('pomodoroSubTabs').classList.toggle('hidden', mode !== 'pomodoro');
+      document.getElementById('controlsBar').classList.toggle('hidden', mode === 'clock');
+      document.getElementById('skipBtn').classList.toggle('hidden', mode !== 'pomodoro');
+      document.getElementById('subjectQuickBtn').classList.toggle('hidden', mode === 'clock');
+      updateStopwatchSaveBtn();
+
+      if (mode === 'clock') {
+        refreshDisplay();
+        timerInterval = setInterval(refreshDisplay, 1000);
+        updateStatusUI('ساعة مكتب نشطة', '#34d399');
+      } else if (mode === 'stopwatch') {
+        refreshDisplay();
+        updateControlsUI();
+        updateStatusUI(stopwatchSec > 0 ? 'متوقف مؤقتاً' : 'جاهز لبدء ساعة الإيقاف', '#a1a1aa');
+      } else {
+        remainingSec = getPhaseSeconds(phase);
+        refreshDisplay();
+        updateControlsUI();
+        updateStatusUI(phase === 'focus' ? 'جاهز للتركيز' : 'جاهز للراحة', '#a1a1aa');
+      }
+    }
+
+    function getPhaseSeconds(p) {
+      if (p === 'focus') return state.focusMin * 60;
+      if (p === 'short') return state.shortMin * 60;
+      return state.longMin * 60;
+    }
+
+    function setPomodoroPhase(p) {
+      stopLoop();
+      phase = p;
+      remainingSec = getPhaseSeconds(p);
+
+      ['focus', 'short', 'long'].forEach(item => {
+        const btn = document.getElementById(`phase-${item}`);
+        btn.className = item === p
+          ? 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer accent-bg'
+          : 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:text-white';
+      });
+
+      refreshDisplay();
+      updateControlsUI();
+      updateStatusUI(p === 'focus' ? 'جاهز للتركيز' : (p === 'short' ? 'جاهز لراحة قصيرة' : 'جاهز لراحة طويلة'), '#a1a1aa');
+    }
+
+    function toggleStartPause() {
+      if (mainMode === 'clock') return;
+      getAudioCtx();
+
+      if (isRunning) {
+        stopLoop();
+        updateControlsUI();
+        updateStopwatchSaveBtn();
+        updateStatusUI('متوقف مؤقتاً', '#fbbf24');
+        return;
+      }
+
+      isRunning = true;
+      updateControlsUI();
+      updateStopwatchSaveBtn();
+
+      if (mainMode === 'stopwatch') {
+        updateStatusUI(`جاري التسجيل: ${state.activeSubject}`, '#34d399');
+        timerInterval = setInterval(() => {
+          stopwatchSec++;
+          refreshDisplay();
+        }, 1000);
+      } else {
+        updateStatusUI(phase === 'focus' ? `جاري التركيز: ${state.activeSubject}` : 'وقت استراحة الآن', phase === 'focus' ? '#facc15' : '#38bdf8');
+        timerInterval = setInterval(() => {
+          if (remainingSec > 0) {
+            remainingSec--;
+            refreshDisplay();
+          } else {
+            onPomodoroComplete();
+          }
+        }, 1000);
+      }
+    }
+
+    function onPomodoroComplete() {
+      stopLoop();
+      playChime();
+
+      if (phase === 'focus') {
+        const subj = getActiveSubjectObj();
+        state.history.unshift({
+          id: Date.now(),
+          subject: subj.name,
+          color: subj.color,
+          minutes: state.focusMin,
+          mode: 'بومودورو',
+          dateKey: getDateKey(),
+          timestamp: Date.now()
+        });
+        saveState();
+        renderAllStats();
+
+        const todayCount = state.history.filter(h => h.dateKey === getDateKey()).length;
+        showToast(`عاش! أنهيت جلسة ${subj.name} (${state.focusMin} دقيقة)`, '🎉');
+
+        const nextPhase = (todayCount > 0 && todayCount % state.longBreakInterval === 0) ? 'long' : 'short';
+        setPomodoroPhase(nextPhase);
+        if (state.autoStartBreak) toggleStartPause();
+      } else {
+        showToast('انتهت الراحة! يلا نرجع نركز', '💪');
+        setPomodoroPhase('focus');
+        if (state.autoStartFocus) toggleStartPause();
+      }
+    }
+
+    function skipPhase() {
+      if (mainMode !== 'pomodoro') return;
+      stopLoop();
+      if (phase === 'focus') {
+        setPomodoroPhase('short');
+        showToast('تم الانتقال إلى الراحة القصيرة', '☕');
+      } else {
+        setPomodoroPhase('focus');
+        showToast('تم الانتقال إلى وقت التركيز', '🔥');
+      }
+    }
+
+    function resetCurrentMode() {
+      stopLoop();
+      if (mainMode === 'stopwatch') {
+        stopwatchSec = 0;
+        refreshDisplay();
+        updateStopwatchSaveBtn();
+        updateStatusUI('تمت إعادة الضبط', '#a1a1aa');
+      } else if (mainMode === 'pomodoro') {
+        remainingSec = getPhaseSeconds(phase);
+        refreshDisplay();
+        updateStatusUI('جاهز للبدء', '#a1a1aa');
+      }
+      updateControlsUI();
+    }
+
+    function finishAndSaveStopwatch() {
+      stopLoop();
+      const mins = Math.max(1, Math.round(stopwatchSec / 60));
+      if (stopwatchSec < 15) {
+        showToast('الجلسة قصيرة جداً للحفظ (أقل من 15 ثانية)', 'ℹ️');
+        return;
+      }
+      const subj = getActiveSubjectObj();
+      state.history.unshift({
+        id: Date.now(),
+        subject: subj.name,
+        color: subj.color,
+        minutes: mins,
+        mode: 'ساعة إيقاف',
+        dateKey: getDateKey(),
+        timestamp: Date.now()
+      });
+      saveState();
+      stopwatchSec = 0;
+      refreshDisplay();
+      updateControlsUI();
+      updateStopwatchSaveBtn();
+      renderAllStats();
+      playChime();
+      showToast(`تم حفظ ${mins} دقيقة لمادة ${subj.name}`, '✅');
+      updateStatusUI('تم حفظ الجلسة بنجاح', '#34d399');
+    }
+
+    function updateControlsUI() {
+      const icon = document.getElementById('primaryIcon');
+      const text = document.getElementById('primaryText');
+      if (isRunning) {
+        icon.textContent = '⏸';
+        text.textContent = 'إيقاف مؤقت';
+      } else {
+        const hasProgress = mainMode === 'stopwatch' ? stopwatchSec > 0 : (remainingSec < getPhaseSeconds(phase) && remainingSec > 0);
+        icon.textContent = '▶';
+        text.textContent = hasProgress ? 'استكمال' : 'ابدأ';
+      }
+    }
+
+    function updateStopwatchSaveBtn() {
+      const btn = document.getElementById('saveStopwatchBtn');
+      const show = mainMode === 'stopwatch' && stopwatchSec > 0;
+      btn.classList.toggle('hidden', !show);
+      btn.classList.toggle('flex', show);
+    }
+
+    function updateStatusUI(label, colorHex) {
+      document.getElementById('statusText').textContent = label;
+      document.getElementById('statusDot').style.backgroundColor = colorHex;
+    }
+
+    // =========================================================================
+    // 7. Drawer, Subjects, Settings & Themes
+    // =========================================================================
+    function openDrawer(tab = 'stats') {
+      const bd = document.getElementById('drawerBackdrop');
+      const panel = document.getElementById('drawerPanel');
+      bd.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        bd.classList.remove('opacity-0');
+        panel.classList.remove('-translate-x-full');
+      });
+      switchDrawerTab(tab);
+    }
+
+    function closeDrawer() {
+      const bd = document.getElementById('drawerBackdrop');
+      const panel = document.getElementById('drawerPanel');
+      bd.classList.add('opacity-0');
+      panel.classList.add('-translate-x-full');
+      setTimeout(() => bd.classList.add('hidden'), 300);
+    }
+
+    function switchDrawerTab(tab) {
+      ['stats', 'subjects', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`dtab-${t}`).className = t === tab
+          ? 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer accent-bg'
+          : 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer text-slate-300 hover:bg-white/10';
+      });
+      if (tab === 'stats') renderAllStats();
+      if (tab === 'subjects') renderSubjectsManager();
+    }
+
+    function renderColorPalette() {
+      const wrap = document.getElementById('colorPalette');
+      wrap.innerHTML = SUBJECT_COLORS.map(c => `
+        <button type="button" onclick="pickNewColor('${c}')"
+          class="w-6 h-6 rounded-full cursor-pointer transition ${selectedNewColor === c ? 'ring-2 ring-white scale-110' : 'opacity-70 hover:opacity-100'}"
+          style="background:${c}"></button>
+      `).join('');
+    }
+
+    function pickNewColor(c) {
+      selectedNewColor = c;
+      renderColorPalette();
+    }
+
+    function renderSubjectsManager() {
+      const activeObj = getActiveSubjectObj();
+      document.getElementById('activeSubjectName').textContent = activeObj.name;
+      document.getElementById('activeSubjectDot').style.backgroundColor = activeObj.color;
+
+      const list = document.getElementById('subjectsManagerList');
+      list.innerHTML = state.subjects.map((s, idx) => {
+        const isActive = s.name === state.activeSubject;
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border transition ${isActive ? 'accent-soft' : 'bg-black/25 border-white/10 hover:bg-white/5'}">
+            <button type="button" onclick="selectSubject('${s.name.replace(/'/g, "\\'")}')" class="flex-1 flex items-center gap-2.5 text-right cursor-pointer">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${s.color}"></span>
+              <span class="font-bold text-sm text-white">${s.name}</span>
+              ${isActive ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-white mr-auto">نشط</span>' : ''}
+            </button>
+            ${state.subjects.length > 1 ? `
+              <button type="button" onclick="deleteSubject(${idx})" title="حذف المادة" class="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-400 hover:text-red-300 text-xs cursor-pointer">
+                ✕
+              </button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectSubject(name) {
+      state.activeSubject = name;
+      saveState();
+      renderSubjectsManager();
+      showToast(`تم اختيار: ${name}`, '📚');
+    }
+
+    function addSubject(e) {
+      e.preventDefault();
+      const input = document.getElementById('newSubjName');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.subjects.some(s => s.name === name)) {
+        selectSubject(name);
+      } else {
+        state.subjects.push({ name, color: selectedNewColor });
+        state.activeSubject = name;
+        saveState();
+        renderSubjectsManager();
+        showToast(`تمت إضافة "${name}"`, '✨');
+      }
+      input.value = '';
+    }
+
+    function deleteSubject(idx) {
+      const removed = state.subjects.splice(idx, 1)[0];
+      if (state.activeSubject === removed.name && state.subjects.length > 0) {
+        state.activeSubject = state.subjects[0].name;
+      }
+      saveState();
+      renderSubjectsManager();
+    }
+
+    function setTheme(themeName) {
+      state.theme = themeName;
+      document.body.setAttribute('data-theme', themeName);
+      document.querySelectorAll('.theme-option').forEach(btn => {
+        btn.classList.toggle('accent-soft', btn.getAttribute('data-t') === themeName);
+      });
+      saveState();
+    }
+
+    function applyPreset(f, s, l, interval) {
+      document.getElementById('cfgFocus').value = f;
+      document.getElementById('cfgShort').value = s;
+      document.getElementById('cfgLong').value = l;
+      document.getElementById('cfgLongInterval').value = interval;
+      saveSettings();
+      showToast(`تم تطبيق إعداد ${f}/${s} دقيقة`, '⚡');
+    }
+
+    function saveSettings() {
+      state.focusMin = Math.max(1, Math.min(180, parseInt(document.getElementById('cfgFocus').value) || 25));
+      state.shortMin = Math.max(1, Math.min(60, parseInt(document.getElementById('cfgShort').value) || 5));
+      state.longMin = Math.max(1, Math.min(90, parseInt(document.getElementById('cfgLong').value) || 15));
+      state.longBreakInterval = Math.max(2, Math.min(10, parseInt(document.getElementById('cfgLongInterval').value) || 4));
+      state.dailyGoal = Math.max(1, Math.min(20, parseInt(document.getElementById('cfgDailyGoal').value) || 8));
+      state.autoStartBreak = document.getElementById('cfgAutoBreak').checked;
+      state.autoStartFocus = document.getElementById('cfgAutoFocus').checked;
+      state.soundAlert = document.getElementById('cfgSoundAlert').checked;
+      state.bgGlow = document.getElementById('cfgBgGlow').checked;
+
+      document.body.classList.toggle('no-bg-glow', !state.bgGlow);
+      saveState();
+
+      if (mainMode === 'pomodoro' && !isRunning) {
+        remainingSec = getPhaseSeconds(phase);
+        refreshDisplay();
+      }
+      renderAllStats();
+    }
+
+    function syncSettingsUI() {
+      document.getElementById('cfgFocus').value = state.focusMin;
+      document.getElementById('cfgShort').value = state.shortMin;
+      document.getElementById('cfgLong').value = state.longMin;
+      document.getElementById('cfgLongInterval').value = state.longBreakInterval;
+      document.getElementById('cfgDailyGoal').value = state.dailyGoal;
+      document.getElementById('cfgAutoBreak').checked = !!state.autoStartBreak;
+      document.getElementById('cfgAutoFocus').checked = !!state.autoStartFocus;
+      document.getElementById('cfgSoundAlert').checked = state.soundAlert !== false;
+      document.getElementById('cfgBgGlow').checked = state.bgGlow !== false;
+      document.getElementById('cfgVolume').value = state.volume ?? 0.35;
+      document.getElementById('volLabel').textContent = `${Math.round((state.volume ?? 0.35) * 100)}%`;
+      document.body.classList.toggle('no-bg-glow', !state.bgGlow);
+    }
+
+    // =========================================================================
+    // 8. Statistics, Goal Dots & Weekly Chart
+    // =========================================================================
+    function renderAllStats() {
+      const todayKey = getDateKey();
+      const todayList = state.history.filter(h => h.dateKey === todayKey);
+      const todayMins = todayList.reduce((acc, h) => acc + h.minutes, 0);
+      const hrs = Math.floor(todayMins / 60);
+      const mins = todayMins % 60;
+      const streak = computeStreak();
+
+      // Header/Main stage mini stats
+      document.getElementById('miniTotalTime').textContent = `${hrs} س ${mins} د`;
+      document.getElementById('streakBadge').textContent = `${streak} ${streak === 1 ? 'يوم' : 'أيام'}`;
+
+      // Goal Dots
+      const goal = state.dailyGoal || 8;
+      const dotsWrap = document.getElementById('goalDots');
+      const maxDots = Math.min(goal, 10);
+      let dotsHTML = '';
+      for (let i = 0; i < maxDots; i++) {
+        const done = i < todayList.length;
+        dotsHTML += `<span class="w-2.5 h-2.5 rounded-full transition ${done ? 'accent-bg shadow' : 'bg-white/15'}"></span>`;
+      }
+      dotsWrap.innerHTML = dotsHTML;
+      document.getElementById('goalCountText').textContent = `${todayList.length}/${goal}`;
+
+      // Drawer KPIs
+      document.getElementById('statTodayTime').textContent = `${hrs}س ${mins}د`;
+      document.getElementById('statTodaySessions').textContent = todayList.length;
+      document.getElementById('statStreak').textContent = `${streak} يوم`;
+
+      // Weekly Bar Chart (Pure CSS)
+      const days = [];
+      let weeklyTotal = 0;
+      const dayNames = ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = getDateKey(d);
+        const total = state.history.filter(h => h.dateKey === key).reduce((s, x) => s + x.minutes, 0);
+        weeklyTotal += total;
+        days.push({ label: dayNames[d.getDay()], total, isToday: i === 0 });
+      }
+      document.getElementById('weeklyTotalLabel').textContent = `${weeklyTotal} دقيقة`;
+      const maxVal = Math.max(30, ...days.map(d => d.total));
+      document.getElementById('weeklyChart').innerHTML = days.map(d => {
+        const pct = Math.max(6, Math.round((d.total / maxVal) * 100));
+        return `
+          <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end" title="${d.total} دقيقة">
+            <span class="text-[10px] text-slate-400 tabular-nums">${d.total > 0 ? d.total : ''}</span>
+            <div class="w-full max-w-[28px] rounded-t-lg transition-all duration-500 ${d.isToday ? 'accent-bg' : 'bg-white/20'}" style="height:${d.total > 0 ? pct : 6}%"></div>
+            <span class="text-[10px] font-bold ${d.isToday ? 'accent-text' : 'text-slate-400'}">${d.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Subject Breakdown (Today)
+      const breakdown = document.getElementById('subjectBreakdown');
+      if (todayList.length === 0) {
+        breakdown.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">لا توجد بيانات لليوم بعد.</p>`;
+      } else {
+        const map = {};
+        todayList.forEach(item => {
+          if (!map[item.subject]) map[item.subject] = { minutes: 0, color: item.color || '#facc15' };
+          map[item.subject].minutes += item.minutes;
+        });
+        const sorted = Object.entries(map).sort((a, b) => b[1].minutes - a[1].minutes);
+        breakdown.innerHTML = sorted.map(([name, info]) => {
+          const pct = Math.round((info.minutes / todayMins) * 100);
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="flex items-center gap-2 text-slate-100">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${info.color}"></span>
+                  ${name}
+                </span>
+                <span class="text-slate-300 tabular-nums">${info.minutes} د (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${info.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // History Log
+      const historyEl = document.getElementById('historyList');
+      if (state.history.length === 0) {
+        historyEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-5">لا توجد جلسات مسجلة بعد.</p>`;
+      } else {
+        historyEl.innerHTML = state.history.slice(0, 30).map(item => `
+          <div class="bg-black/25 border border-white/10 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color || '#facc15'}"></span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-white truncate">${item.subject}</div>
+                <div class="text-[10px] text-slate-400">${item.dateKey === todayKey ? 'اليوم' : item.dateKey} • ${formatTimeShort(item.timestamp)} • ${item.mode || 'تركيز'}</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-extrabold accent-text shrink-0 tabular-nums">${item.minutes} د</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function exportData() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tarkeezi-flip-clock-${getDateKey()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير نسخة احتياطية من بياناتك', '💾');
+      } catch (e) {
+        showToast('تعذر التصدير', '⚠️');
+      }
+    }
+
+    function confirmClearAllData() {
+      askConfirm('مسح سجل الجلسات بالكامل', 'سيتم حذف جميع الجلسات والإحصائيات المحفوظة نهائياً. هل أنت متأكد؟', () => {
+        state.history = [];
+        saveState();
+        renderAllStats();
+        showToast('تم مسح السجل بالكامل', '🗑️');
+      });
+    }
+
+    // =========================================================================
+    // 9. Zen Mode, Fullscreen & Keyboard Shortcuts
+    // =========================================================================
+    function toggleZenMode() {
+      document.body.classList.toggle('zen-mode');
+      const active = document.body.classList.contains('zen-mode');
+      if (active) showToast('وضع التركيز مفعل — اضغط Z للخروج', '🧘');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleStartPause();
+      } else if (e.key.toLowerCase() === 'r') {
+        resetCurrentMode();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if (e.key.toLowerCase() === 'z') {
+        toggleZenMode();
+      } else if (e.key === 'Escape') {
+        closeDrawer();
+        closeConfirm();
+      }
+    });
+
+    // =========================================================================
+    // 10. Boot App
+    // =========================================================================
+    function init() {
+      loadState();
+      setTheme(state.theme || 'amber');
+      syncSettingsUI();
+      renderColorPalette();
+      renderSubjectsManager();
+      document.getElementById('headerDate').textContent = formatArabicHeaderDate();
+
+      remainingSec = state.focusMin * 60;
+      const initMin = String(state.focusMin).padStart(2, '0');
+      lastDigits.flipMinutes = '';
+      lastDigits.flipSeconds = '';
+      setDisplayTime(0, state.focusMin, 0, false);
+
+      renderAllStats();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
